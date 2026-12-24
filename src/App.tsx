@@ -56,7 +56,7 @@ export default function App() {
   }, [today]);
 
   if (failure) return <Notice {...FAILURES[failure]} retry={failure === 'network' || failure === 'changed'} />;
-  if (!role || !records) return offline ? <Notice {...FAILURES.network} retry /> : <p className="loading" role="status">打開存摺中…</p>;
+  if (!role || !records) return offline ? <Notice {...FAILURES.network} retry /> : <p className="loading" role="status">載入匯款記錄中…</p>;
 
   const current = today.slice(0, 7);
   const items = inMonth(records, month);
@@ -97,7 +97,7 @@ export default function App() {
 function Notice({ title, hint, retry }: { title: string; hint: string; retry: boolean }) {
   return (
     <main className="notice" role="alert">
-      <span className="stamp large" aria-hidden="true">存摺</span>
+      <span className="stamp large" aria-hidden="true">匯款</span>
       <h1>{title}</h1>
       <p>{hint}</p>
       {retry && <button type="button" className="primary" onClick={() => window.location.reload()}>再試一次</button>}

@@ -47,7 +47,7 @@ h1 { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .icon:disabled { color: var(--line); cursor: default; }
 .link { min-height: 44px; margin-left: auto; padding: 0 8px; border: 0; background: none; color: var(--green); font-size: 16px; text-decoration: underline; text-underline-offset: 4px; }
 
-/* 金額與存摺格線 */
+/* 金額與記錄格線 */
 .figure { font: 600 48px/1.15 var(--mono); letter-spacing: -0.03em; }
 .total { padding: 20px 0 18px; border-bottom: 2px solid var(--ink); }
 .account { display: flex; align-items: center; gap: 4px; padding: 14px 0; border-bottom: 1px solid var(--line); }
