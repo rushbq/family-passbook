@@ -1,0 +1,10 @@
+node_modules/
+/dist/
+*.log
+# .env 只放可公開的 Firebase 前端設定並納入版控；本機覆寫與秘密放 *.local
+*.local
+service-account*.json
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

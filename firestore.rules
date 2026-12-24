@@ -1,0 +1,116 @@
+rules_version = '2';
+
+/**
+ * 權限模型：
+ * - invites/{邀請碼}：三個身分各一條，只能用腳本建立。知道完整邀請碼才讀得到，不能列出。
+ * - members/{uid}：這台裝置以邀請碼取得的身分；邀請停用後立即失效。
+ * - records/{月份}_{身分}：每月每人一筆。三人都能看，只能寫自己的；
+ *   老三（third）的錢由老一（first）標記匯入戶頭。
+ * - settings/account：匯款戶頭。三人可看，只能用腳本改，避免連結外洩時被換成別的帳號。
+ */
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function validInvite(inviteId, role) {
+      let invite = get(/databases/$(database)/documents/invites/$(inviteId)).data;
+      return invite.active == true && invite.role == role;
+    }
+
+    function myRole() {
+      return get(/databases/$(database)/documents/members/$(request.auth.uid)).data.role;
+    }
+
+    function isMember() {
+      let me = get(/databases/$(database)/documents/members/$(request.auth.uid)).data;
+      return signedIn() && validInvite(me.inviteId, me.role);
+    }
+
+    function validDate(value) {
+      return value is string && value.matches('^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    function validContent(data) {
+      return data.amount is int && data.amount > 0 && data.amount <= 999999
+        && data.note is string && data.note.size() <= 100;
+    }
+
+    function within24h(time) {
+      return request.time < time + duration.value(24, 'h');
+    }
+
+    match /invites/{inviteId} {
+      allow get: if signedIn();
+    }
+
+    match /members/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['role', 'inviteId', 'joinedAt'])
+        && request.resource.data.joinedAt == request.time
+        && validInvite(request.resource.data.inviteId, request.resource.data.role);
+    }
+
+    match /settings/account {
+      allow get: if isMember();
+    }
+
+    match /records/{recordId} {
+      // 記錄時間一律用伺服器時間；老三的錢先到老一那裡，所以建立時還不算匯入
+      function validCreate(data) {
+        return data.keys().hasOnly([
+            'month', 'role', 'amount', 'note', 'paidOn', 'recordedAt',
+            'depositedOn', 'depositedAt', 'originalAmount', 'correctedAt'
+          ])
+          && data.role == myRole()
+          && data.month is string && data.month.matches('^20[0-9]{2}-(0[1-9]|1[0-2])$')
+          && recordId == data.month + '_' + data.role
+          && validContent(data)
+          && validDate(data.paidOn)
+          && data.recordedAt == request.time
+          && data.originalAmount == null
+          && data.correctedAt == null
+          && (data.role == 'third'
+            ? data.depositedOn == null && data.depositedAt == null
+            : data.depositedOn == data.paidOn && data.depositedAt == request.time);
+      }
+
+      // 本人更正金額或備註；改過金額就必須保留最初的金額
+      function validCorrection(before, after) {
+        return before.role == myRole()
+          && after.diff(before).affectedKeys().hasOnly(['amount', 'note', 'originalAmount', 'correctedAt'])
+          && validContent(after)
+          && after.correctedAt == request.time
+          && after.originalAmount == (
+            after.amount != before.amount && before.originalAmount == null
+              ? before.amount
+              : before.originalAmount
+          );
+      }
+
+      // 老一把老三的錢匯入戶頭，或在 24 小時內收回
+      function validDeposit(before, after) {
+        return myRole() == 'first'
+          && before.role == 'third'
+          && after.diff(before).affectedKeys().hasOnly(['depositedOn', 'depositedAt'])
+          && (before.depositedAt == null
+            ? after.depositedAt == request.time && validDate(after.depositedOn)
+            : within24h(before.depositedAt) && after.depositedAt == null && after.depositedOn == null);
+      }
+
+      allow read: if isMember();
+      allow create: if isMember() && validCreate(request.resource.data);
+      allow update: if isMember()
+        && (validCorrection(resource.data, request.resource.data)
+          || validDeposit(resource.data, request.resource.data));
+      // 按錯可在 24 小時內取消；老三的錢已由老一匯出後就不能取消
+      allow delete: if isMember()
+        && resource.data.role == myRole()
+        && within24h(resource.data.recordedAt)
+        && (resource.data.role != 'third' || resource.data.depositedAt == null);
+    }
+  }
+}

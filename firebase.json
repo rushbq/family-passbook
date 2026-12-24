@@ -1,0 +1,9 @@
+{
+  "auth": { "providers": { "anonymous": true } },
+  "firestore": { "rules": "firestore.rules", "location": "asia-east1" },
+  "emulators": {
+    "firestore": { "port": 8080 },
+    "auth": { "port": 9099 },
+    "singleProjectMode": true
+  }
+}
