@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  amountChoices, dateInTaipei, depositedTotal, inMonth, maskNumber, monthsToShow, parseAmount, PayRecord, previousRecord, Role, shiftMonth, within24h,
+  amountChoices, dateInTaipei, depositedTotal, inMonth, maskNumber, monthsToShow, parseAmount, PayRecord, previousRecord, Role, shareText, shiftMonth, within24h,
 } from './model';
 
 const record = (month: string, role: Role, amount: number, deposited = true): PayRecord => ({
@@ -30,6 +30,22 @@ describe('金額', () => {
 });
 
 it('帳號只露末 3 碼', () => expect(maskNumber('12345678901234')).toBe('***********234'));
+
+describe('分享文字', () => {
+  const items = (thirdDeposited: boolean) => inMonth([
+    record('2026-12', 'first', 8000), record('2026-12', 'second', 6000), record('2026-12', 'third', 4000, thirdDeposited),
+  ], '2026-12');
+
+  it('依身分寫出自己做的事', () => {
+    expect(shareText('2026-12', 'second', items(true))).toBe('12 月的錢我匯好了');
+    expect(shareText('2026-12', 'third', items(true))).toBe('12 月的錢我轉給老一了');
+  });
+  it('老一匯出老三的錢後才會提到老三', () => {
+    expect(shareText('2026-12', 'first', items(true))).toBe('12 月的錢我匯好了（含老三的）');
+    expect(shareText('2026-12', 'first', items(false))).toBe('12 月的錢我匯好了');
+  });
+  it('自己還沒記就沒有內容', () => expect(shareText('2026-12', 'first', {})).toBeNull());
+});
 
 describe('月份與日期', () => {
   it('跨年加減', () => {

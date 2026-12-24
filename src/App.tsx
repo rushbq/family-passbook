@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { connect, Failure, toFailure, watchAccount, watchRecords } from './firebase';
 import {
-  Account, dateInTaipei, depositedTotal, inMonth, LABEL, maskNumber, money, monthLabel, MonthRecords, monthsToShow, PayRecord, Role, ROLES,
-  shiftMonth, shortDate,
+  Account, dateInTaipei, depositedTotal, inMonth, LABEL, lineShareUrl, maskNumber, money, monthLabel, MonthRecords, monthsToShow, PayRecord, Role, ROLES,
+  shareText, shiftMonth, shortDate,
 } from './model';
 import { CorrectSheet, DetailSheet, PaySheet } from './sheets';
 
@@ -126,6 +126,7 @@ function MonthView({ month, current, role, items, quiet, account, onMonth, onYea
   onMonth: (month: string) => void; onYear: () => void; onPay: () => void; onDetail: (role: Role) => void;
 }) {
   const action = nextAction(role, items);
+  const share = shareText(month, role, items);
   return (
     <>
       <header>
@@ -170,6 +171,7 @@ function MonthView({ month, current, role, items, quiet, account, onMonth, onYea
         {action
           ? <button type="button" className="primary" onClick={onPay}>{action.title}{action.hint && <small>{action.hint}</small>}</button>
           : !quiet && <p className="muted">你這個月的部分記好了</p>}
+        {share && <a className="secondary" href={lineShareUrl(share)} target="_blank" rel="noreferrer">傳到 LINE</a>}
       </div>
     </>
   );

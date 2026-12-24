@@ -86,4 +86,14 @@ export const within24h = (time: Date, now = Date.now()) => now - time.getTime() 
 
 export const money = (amount: number) => amount.toLocaleString('en-US');
 export const monthLabel = (month: string) => `${Number(month.slice(5))} 月`;
+/** 分享到 LINE 群組的文字；不放金額、帳號與專屬連結。自己還沒記就沒有內容 */
+export const shareText = (month: string, role: Role, items: MonthRecords) => {
+  if (!items[role]) return null;
+  if (role === 'third') return `${monthLabel(month)}的錢我轉給老一了`;
+  return `${monthLabel(month)}的錢我匯好了${role === 'first' && items.third?.depositedAt ? '（含老三的）' : ''}`;
+};
+
+/** 只有手機版 LINE 支援；會開啟選擇好友或群組的畫面，由使用者自己送出 */
+export const lineShareUrl = (text: string) => `https://line.me/R/share?text=${encodeURIComponent(text)}`;
+
 export const shortDate = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8))}`;
